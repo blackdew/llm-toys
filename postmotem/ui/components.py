@@ -9,10 +9,10 @@ if parent_dir not in sys.path:
     sys.path.insert(0, parent_dir)
 
 # Now imports will work regardless of how the app is run
-from postmotem.config import SUPPORTED_AUDIO_FORMATS, APP_NAME, APP_DESCRIPTION, APP_INFO, COPYRIGHT
+from postmotem.config import SUPPORTED_AUDIO_FORMATS, APP_NAME, APP_DESCRIPTION, APP_INFO, COPYRIGHT, API_KEY
 from postmotem.utils.file import save_uploaded_file, cleanup_temp_file
 from postmotem.utils.audio import transcribe_audio
-from postmotem.ui.state import update_api_key, set_processing_state, update_transcription
+from postmotem.ui.state import set_processing_state, update_transcription
 
 def render_header():
     """앱 헤더 렌더링"""
@@ -25,16 +25,12 @@ def render_sidebar():
         st.header("앱 정보")
         st.info(APP_INFO)
         
-        # API 키 설정
-        st.header("API 설정")
-        api_key = st.text_input(
-            "OpenAI API 키",
-            value=st.session_state.api_key_input,
-            type="password",
-            help="OpenAI API 키를 입력하세요. 입력한 키는 이 세션에서만 사용됩니다."
-        )
-        
-        update_api_key(api_key)
+        # API 상태 표시
+        st.header("API 상태")
+        if API_KEY:
+            st.success("✅ OpenAI API 키가 환경변수에서 로드되었습니다.")
+        else:
+            st.error("❌ OpenAI API 키가 설정되지 않았습니다. .env 파일 또는 환경변수를 확인해주세요.")
         
         st.write(COPYRIGHT)
 
@@ -69,8 +65,8 @@ def render_file_info(uploaded_file):
 def render_transcription_section(uploaded_file):
     """텍스트 변환 섹션 렌더링"""
     if st.button("텍스트 변환 시작", disabled=st.session_state.is_processing):
-        if not st.session_state.api_key_input:
-            st.error("OpenAI API 키가 필요합니다. 사이드바에서 API 키를 설정해주세요.")
+        if not API_KEY:
+            st.error("OpenAI API 키가 환경변수에 설정되어 있지 않습니다. direnv 설정 또는 환경변수를 확인해주세요.")
             return
         
         with st.spinner("음성을 텍스트로 변환 중..."):

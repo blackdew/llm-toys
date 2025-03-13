@@ -15,7 +15,7 @@ from postmotem.config import API_KEY
 def transcribe_audio(audio_file_path):
     """오디오 파일을 Whisper API를 사용하여 텍스트로 변환"""
     if not API_KEY:
-        st.error("OpenAI API 키가 설정되지 않았습니다. .env 파일에 OPENAI_API_KEY를 추가해주세요.")
+        st.error("OpenAI API 키가 환경변수에 설정되어 있지 않습니다. direnv 설정 또는 환경변수를 확인해주세요.")
         return None
     
     try:
