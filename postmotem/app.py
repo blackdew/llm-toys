@@ -1,20 +1,43 @@
 import streamlit as st
+import os
+import sys
 
-# 앱 제목 설정
-st.title("Postmortem - 음성 회고 도구")
+# Add parent directory to path for imports to work consistently
+# when running directly or as a module
+current_dir = os.path.dirname(os.path.abspath(__file__))
+parent_dir = os.path.dirname(current_dir)
+if parent_dir not in sys.path:
+    sys.path.insert(0, parent_dir)
 
-# 간단한 소개
-st.markdown("""
-    ### 👋 안녕하세요!
-    이 앱은 녹음된 음성 파일을 텍스트로 변환하여 회고를 도와주는 도구입니다.
-    OpenAI Whisper API를 사용하여 음성을 텍스트로 변환합니다.
-""")
+# Now imports will work regardless of how the app is run
+from postmotem.ui.state import init_session_state
+from postmotem.ui.components import (
+    render_header, 
+    render_sidebar, 
+    render_file_uploader,
+    render_file_info,
+    render_transcription_section
+)
 
-# Hello World 메시지
-st.success("🎉 Postmortem 앱이 성공적으로 실행되었습니다!")
+def main():
+    """메인 앱 실행 함수"""
+    # 세션 상태 초기화
+    init_session_state()
+    
+    # UI 렌더링
+    render_header()
+    render_sidebar()
+    
+    # 파일 업로드 처리
+    uploaded_file = render_file_uploader()
+    
+    if uploaded_file is not None:
+        render_file_info(uploaded_file)
+        render_transcription_section(uploaded_file)
+    
+    # 앱 상태 메시지
+    st.success("🎉 Postmortem 앱이 성공적으로 실행되었습니다!")
 
-# 사이드바에 앱 정보 표시
-with st.sidebar:
-    st.header("앱 정보")
-    st.info("Postmortem은 음성 파일을 텍스트로 변환하여 회고를 도와주는 앱입니다.")
-    st.write("© 2023 Postmortem") 
+# 앱 실행
+if __name__ == "__main__":
+    main() 
