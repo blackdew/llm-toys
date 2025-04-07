@@ -71,17 +71,47 @@ def render_transcription_section(uploaded_file):
         
         with st.spinner("음성을 텍스트로 변환 중..."):
             set_processing_state(True)
+            
+            # 디버그 정보 표시 섹션
+            with st.expander("디버그 정보", expanded=False):
+                st.info("음성 변환 디버그 정보가 여기에 표시됩니다.")
+                debug_container = st.container()
+            
             # 파일 저장
             temp_file_path = save_uploaded_file(uploaded_file)
             if temp_file_path:
-                # 음성 변환
-                transcription = transcribe_audio(temp_file_path)
-                # 임시 파일 삭제
-                cleanup_temp_file(temp_file_path)
-                
-                if transcription:
-                    update_transcription(transcription)
-                    st.success("음성 변환이 완료되었습니다!")
+                try:
+                    # 음성 변환 (언어 선택 옵션 추가)
+                    language = "ko"  # 기본값은 한국어
+                    
+                    # 사용자 언어 선택 옵션
+                    lang_options = {"한국어": "ko", "영어": "en", "일본어": "ja", "중국어": "zh", "자동 감지": None}
+                    selected_lang = st.radio("오디오 언어 선택:", list(lang_options.keys()), index=0)
+                    language = lang_options[selected_lang]
+                    
+                    # 음성 변환 실행
+                    with debug_container:
+                        transcription = transcribe_audio(
+                            temp_file_path, 
+                            retries=3, 
+                            language=language
+                        )
+                    
+                    # 임시 파일 삭제
+                    cleanup_temp_file(temp_file_path)
+                    
+                    if transcription:
+                        update_transcription(transcription)
+                        st.success("음성 변환이 완료되었습니다!")
+                    else:
+                        st.error("음성 변환에 실패했습니다. 디버그 정보를 확인해주세요.")
+                except Exception as e:
+                    st.error(f"처리 중 오류가 발생했습니다: {str(e)}")
+                    st.exception(e)
+                    
+                    # 임시 파일 삭제 시도
+                    cleanup_temp_file(temp_file_path)
+            
             set_processing_state(False)
     
     # 변환된 텍스트 표시 및 편집
@@ -98,5 +128,26 @@ def render_transcription_section(uploaded_file):
             st.info("텍스트가 업데이트되었습니다.")
         
         if st.button("텍스트 저장"):
-            # 텍스트 파일로 저장하는 기능 (향후 구현)
-            st.info("텍스트 저장 기능은 곧 추가될 예정입니다.") 
+            try:
+                # 현재 시간을 이용한 파일명 생성
+                import datetime
+                timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+                filename = f"transcription_{timestamp}.txt"
+                
+                # 텍스트 파일로 저장
+                with open(filename, "w", encoding="utf-8") as f:
+                    f.write(st.session_state.transcription)
+                
+                st.success(f"텍스트가 '{filename}' 파일로 저장되었습니다.")
+                
+                # 다운로드 버튼 제공
+                with open(filename, "r", encoding="utf-8") as f:
+                    st.download_button(
+                        label="텍스트 파일 다운로드",
+                        data=f.read(),
+                        file_name=filename,
+                        mime="text/plain"
+                    )
+            except Exception as e:
+                st.error(f"파일 저장 중 오류가 발생했습니다: {str(e)}")
+                st.exception(e) 
