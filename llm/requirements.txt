@@ -1,0 +1,6 @@
+# LLM dependencies
+huggingface_hub
+hf_transfer
+transformers
+torch
+accelerate
